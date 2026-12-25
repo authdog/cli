@@ -75,7 +75,7 @@ Written by `init` / `link`; read by all project-scoped commands.
 | Module | Responsibility |
 |--------|----------------|
 | `src/cli.zig` | Top-level routing, global flags, help |
-| `src/tui.zig` | Optional full-screen TUI when invoked with no subcommand (TTY) or `authdog tui` |
+| `src/tui.zig`, `src/tui/` | Full-screen TUI when invoked with no subcommand (TTY) or `authdog tui` (§7.12) |
 | `src/login.zig`, `src/session.zig` | Unchanged responsibilities |
 | `src/api/client.zig` | HTTPS client, bearer injection, token refresh hook, JSON decode helpers |
 | `src/api/openapi.zig` | Optional: pinned path constants generated from `/v1/openapi` in CI |
@@ -123,6 +123,7 @@ authdog
 │   └── onboard        # REST POST …/agents/onboard; login + linked project; secret once
 ├── device
 │   └── authorize      # RFC 8628; --poll, --issuer, client env
+├── tui                      # also bare `authdog` in a terminal
 └── api METHOD PATH          # /v1 only; --data for POST PUT PATCH
 ```
 
@@ -334,6 +335,20 @@ authdog api POST /v1/tenants/{tenantId}/applications/{applicationId}/environment
 ```
 
 The path must start with `/v1` on the configured API origin. Absolute URLs and `..` are rejected. `--data` is allowed only for `POST`, `PUT`, and `PATCH`. The saved session is sent as the bearer token and is never printed. JSON responses are printed with secret fields replaced by `***` (`signingSecret`, `clientSecret`, `access_token`, `refresh_token`, `token`, `secret`, `password`, and the other write-only channel secrets). A non-JSON body is not printed. HTTP 401 exits 3. Any other non-2xx response exits 4 after the redacted body.
+
+---
+
+### 7.12 `authdog tui`
+
+**Purpose:** Browse organizations, tenants, projects, and environments in a full-screen terminal UI modelled on k9s, built on [zigtui](https://github.com/dbrrt/zigtui).
+
+Opens for `authdog tui`, and for `authdog` without a command when stdin and stdout are both terminals. With `--json`, `--non-interactive`, or a pipe, bare `authdog` prints help and `authdog tui` exits 2.
+
+**API:** `GET /v1/organizations`, `/v1/tenants`, `/v1/tenants/{id}/projects`, `/v1/tenants/{id}/applications/{id}/environments`, `/v1/userinfo`.
+
+**Selection:** saved in `credentials.json` as `current_organization_id`, `current_tenant_id`, `current_application_id`, and `current_environment_id`. It does not touch `.authdog/project.json`. `authdog login` clears it.
+
+**Safety:** secret fields are redacted as in `authdog api`. The session's token is only sent to the `api_origin` it was issued for. Origins must be https, or http on this machine. An expired token is reported as expired, because the API answers it with empty lists.
 
 ---
 

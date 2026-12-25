@@ -1,6 +1,12 @@
 .{
     .name = .authdog_cli,
     .version = "0.1.0",
+    .dependencies = .{
+        .zui = .{
+            .url = "git+https://github.com/dbrrt/zigtui.git#c7789055150ab2c003efd606bd905777d6067c15",
+            .hash = "zui-0.0.0-ow_1MXQQBQBBTfLkGRpg7hXapcQIXBIj5_aBx5XJotEP",
+        },
+    },
     .fingerprint = 0xcd6c76e11018aa96, // Changing this has security and trust implications.
     .minimum_zig_version = "0.16.0",
     .paths = .{

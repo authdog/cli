@@ -24,6 +24,10 @@ tag-push:
 run *args:
     zig build run -- {{ args }}
 
+# Build and start the terminal UI, e.g. just tui --api-origin http://localhost:8787
+tui *args: build
+    "{{ root }}/zig-out/bin/authdog" tui {{ args }}
+
 check:
     zig build
 
@@ -34,7 +38,7 @@ test:
     zig build test
 
 clean:
-    rm -rf zig-out .zig-cache
+    rm -rf zig-out .zig-cache zig-pkg
 
 moon-build:
     moon run authdog-cli:build

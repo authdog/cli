@@ -10,10 +10,12 @@ const agent = @import("agent.zig");
 const device = @import("device.zig");
 const api_cmd = @import("api_cmd.zig");
 const auth_session = @import("auth_session.zig");
+const tui = @import("tui.zig");
 
 pub const OutputFormat = globals.OutputFormat;
 
 pub const Command = union(enum) {
+    tui,
     login,
     logout,
     status,
@@ -42,7 +44,7 @@ pub const Command = union(enum) {
 pub const Invocation = union(enum) {
     help,
     version,
-    missing,
+    missing: globals.GlobalOptions,
     bad: []const u8,
     run: struct {
         globals: globals.GlobalOptions,
@@ -66,7 +68,14 @@ pub fn run(init: std.process.Init) !u8 {
             try out.print(io, std.Io.File.stdout(), "authdog {s}\n", .{@import("build_options").version});
             return 0;
         },
-        .missing => {
+        .missing => |opts| {
+            if (tui.isInteractive(io, opts)) {
+                dispatch(allocator, io, init.environ_map, opts, .tui) catch |err| switch (err) {
+                    error.Reported => return 2,
+                    else => return err,
+                };
+                return 0;
+            }
             try out.writeAll(io, std.Io.File.stdout(), help_text);
             return 0;
         },
@@ -112,6 +121,7 @@ fn dispatch(
     command: Command,
 ) !void {
     switch (command) {
+        .tui => try tui.run(allocator, io, environ, opts),
         .login => {
             const cfg = try login.AuthConfig.fromEnv(allocator, environ);
             try login.runBrowserLogin(allocator, io, environ, cfg);
@@ -176,7 +186,10 @@ const help_text =
     \\
     \\Authdog CLI — authenticate and manage projects from the terminal.
     \\
+    \\Without a command, a terminal gets the terminal UI and anything else this help.
+    \\
     \\Commands:
+    \\  tui                   Browse organizations, tenants, projects, environments
     \\  login                 Sign in through the hosted browser flow
     \\  logout                Delete locally stored credentials
     \\  status                Show local login status
@@ -243,7 +256,7 @@ pub fn parse(allocator: std.mem.Allocator, environ: *std.process.Environ.Map, ar
         index += 1;
     }
 
-    if (command_args.items.len == 0) return .missing;
+    if (command_args.items.len == 0) return .{ .missing = opts };
 
     var cmd_index: usize = 0;
     const command = parseCommand(allocator, command_args.items, &cmd_index) catch |err| switch (err) {
@@ -328,6 +341,7 @@ const ParseCommandError = error{
 
 fn parseCommand(allocator: std.mem.Allocator, args: []const []const u8, index: *usize) ParseCommandError!Command {
     const head = args[index.*];
+    if (std.mem.eql(u8, head, "tui")) return .tui;
     if (std.mem.eql(u8, head, "login")) return .login;
     if (std.mem.eql(u8, head, "logout")) return .logout;
     if (std.mem.eql(u8, head, "status")) return .status;
@@ -925,6 +939,15 @@ test "parses login command" {
     try std.testing.expect(parsed.run.command == .login);
 }
 
+test "parses tui, and no command at all" {
+    var env = std.process.Environ.Map.init(std.testing.allocator);
+    defer env.deinit();
+    const parsed = try parse(std.testing.allocator, &env, &.{"tui"});
+    try std.testing.expect(parsed.run.command == .tui);
+    const bare = try parse(std.testing.allocator, &env, &.{"--non-interactive"});
+    try std.testing.expect(bare.missing.non_interactive);
+}
+
 test "parses auth status" {
     var env = std.process.Environ.Map.init(std.testing.allocator);
     defer env.deinit();
@@ -1041,6 +1064,7 @@ test "parses agent onboard flags" {
 }
 
 test {
+    _ = tui;
     _ = agent;
     _ = commands;
     _ = @import("detect.zig");

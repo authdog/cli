@@ -80,10 +80,26 @@ authdog mcp install --client cursor
 
 Add `--json` or `-o json` anywhere on the command line for machine-readable output. `--non-interactive` fails instead of prompting. Exit codes: `0` success, `2` usage, `3` auth required, `4` API error.
 
+## Terminal UI
+
+`authdog` on its own opens a terminal UI in the style of [k9s](https://k9scli.io). `authdog tui` does the same. Browse organizations, tenants, projects, and environments, and pick the ones to work with.
+
+| Key | Does |
+| --- | --- |
+| `enter` / `esc` | Select the row and go deeper / go back |
+| `u` | Select the row and stay |
+| `d` / `y` | Describe the row / show it as JSON, with secret fields redacted |
+| `/` | Filter |
+| `:` | Command: `:orgs`, `:tenants`, `:projects`, `:env`, `:whoami`, `:status`, `:login`, `:logout` |
+| `ctrl-r`, `?`, `ctrl-c` | Refresh, help, quit |
+
+The selection is kept in `credentials.json` and does not change the linked project. Pipes, `--json`, and `--non-interactive` never open the UI: `authdog` prints help there.
+
 ## Commands
 
 | Command | What it does |
 | --- | --- |
+| `tui` | Terminal UI, also what `authdog` alone opens in a terminal |
 | `login` / `logout` / `status` | Browser sign-in, local sign-out, and whether a session is stored |
 | `whoami` | Authenticated user from the API |
 | `link` / `unlink` | Bind this directory to a tenant, application, and environment |
@@ -165,6 +181,7 @@ zig build test
 | `just` / `just build` | `zig build` |
 | `just release` | `zig build -Doptimize=ReleaseSafe` |
 | `just run [ARGS]…` | `zig build run` with optional arguments |
+| `just tui [ARGS]…` | Build and start the terminal UI |
 | `just test` | `zig build test` |
 | `just fmt` | `zig fmt` |
 | `just moon-build` | `moon run authdog-cli:build` |
