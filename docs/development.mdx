@@ -1,0 +1,40 @@
+---
+title: Development
+description: Build, test, and release the CLI.
+icon: wrench
+---
+
+Building needs **Zig** 0.16.0 (`zig` on `PATH`).
+
+Optional: [just](https://just.systems) for the recipes below, and [moon](https://moonrepo.dev) for `just moon-build` / `just moon-test`.
+
+```bash
+zig build                         # debug → zig-out/bin/authdog
+zig build -Doptimize=ReleaseSafe
+zig build run -- --help
+zig build test
+```
+
+| Recipe | Description |
+| --- | --- |
+| `just` / `just build` | `zig build` |
+| `just release` | `zig build -Doptimize=ReleaseSafe` |
+| `just run [ARGS]…` | `zig build run` with optional arguments |
+| `just tui [ARGS]…` | Build and start the terminal UI |
+| `just test` | `zig build test` |
+| `just fmt` | `zig fmt` |
+| `just moon-build` | `moon run authdog-cli:build` |
+| `just moon-test` | `moon run authdog-cli:test` |
+| `just clean` | Remove `zig-out` and `.zig-cache` |
+
+## These docs
+
+The pages are in `docs/` and are built with [OpenMint](https://github.com/dbrrt/openmint). Preview them with `omint dev docs`. The **Docs** workflow checks them on pull requests and publishes them from `main`.
+
+## Releases
+
+Tags are bare semver (`0.1.0`, `0.1.0-beta.1`) with no leading `v`. Pushing a tag runs [`.github/workflows/release.yml`](https://github.com/authdog/cli/blob/main/.github/workflows/release.yml), which cross-builds `authdog`, attaches `authdog-<version>-<target>` archives plus `checksums.sha256`, and publishes the GitHub Release. `just tag-push` (or Actions **Create release tag**) keeps the tag aligned with `release.toml`. The install Worker in `install/` is deployed by [`.github/workflows/cli-install-deploy.yml`](https://github.com/authdog/cli/blob/main/.github/workflows/cli-install-deploy.yml); see [`install/SPEC.md`](https://github.com/authdog/cli/blob/main/install/SPEC.md).
+
+## Repository map
+
+`src/main.zig` (entry), `src/cli.zig` (parse and dispatch), `src/commands.zig`, `src/api/client.zig`, `src/login.zig`, `src/session.zig`, `src/project.zig`, `src/tui/` (terminal UI). Product spec: [`SPEC.md`](https://github.com/authdog/cli/blob/main/SPEC.md).

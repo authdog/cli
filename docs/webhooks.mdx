@@ -1,0 +1,55 @@
+---
+title: Webhooks
+description: Receive deliveries on your computer and check their signatures.
+icon: webhook
+---
+
+## Receive deliveries locally
+
+In a [linked](/projects#link) folder:
+
+```bash
+authdog webhooks listen --forward http://127.0.0.1:3000/webhooks/authdog
+```
+
+The CLI checks for deliveries and posts each one to your address. It stops after 60 checks, 2 seconds apart, which is about two minutes.
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `--forward` | | Where to post deliveries |
+| `--interval-ms` | `2000` | Time between checks |
+| `--max-polls` | `60` | Number of checks |
+
+<Note>
+  When the API does not include the body of a delivery, your handler gets its id and event type with `"payloadAvailable": false`. With `--json`, `forwardedWithBody` counts the complete ones.
+</Note>
+
+## Send deliveries to a tunnel
+
+This points a live endpoint at your tunnel, and points it back when the command ends or you press `ctrl-c`.
+
+```bash
+authdog --yes webhooks listen \
+  --tunnel https://my-tunnel.example.com/webhooks \
+  --channel-id … \
+  --restore-url https://app.example.com/webhooks
+```
+
+<Warning>
+  Your app does not receive webhooks at its usual address while this runs. Check `--restore-url`: the API does not reveal the current address, so the CLI cannot check it for you.
+</Warning>
+
+## Check a signature
+
+This works offline, without signing in:
+
+```bash
+authdog webhooks verify --json \
+  --secret "$WEBHOOK_SECRET" \
+  --signature "t=1790000000,v1=…" \
+  --body "$(cat body.json)"
+```
+
+`--signature` is the `X-Authdog-Signature` header. The signature is an HMAC-SHA256 of `{t}.{body}`, and the time must be within 5 minutes of now.
+
+The exit code is 0 either way, so read `valid` in the answer. `$(cat …)` drops line breaks at the end of the file, which matters if the original body had one.

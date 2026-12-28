@@ -1,0 +1,47 @@
+---
+title: Quickstart
+description: Sign in and connect a repository to Authdog.
+icon: rocket
+---
+
+<Steps>
+  <Step title="Install">
+    ```bash
+    curl -fsSL https://cli.auth.dog/install | bash
+    ```
+
+    For Windows and other options, see [Install](/install).
+  </Step>
+  <Step title="Sign in">
+    ```bash
+    authdog login
+    authdog whoami
+    ```
+
+    Your browser opens the sign-in page. The session is saved on your computer.
+  </Step>
+  <Step title="Find your environment">
+    ```bash
+    authdog
+    ```
+
+    The [terminal UI](/terminal-ui) lists your tenants, projects, and environments with their ids.
+  </Step>
+  <Step title="Link the repository">
+    Run this in your app's folder, with the ids from the last step:
+
+    ```bash
+    authdog link --tenant-id … --application-id … --environment-id …
+    ```
+
+    The application id is the id of the project. You can leave out a flag when there is only one to choose from.
+  </Step>
+  <Step title="Set up the SDK">
+    ```bash
+    authdog init --dry-run
+    authdog init
+    ```
+
+    `init` detects your framework, writes the environment variables, and installs the SDK. [More about init](/projects#set-up-the-sdk).
+  </Step>
+</Steps>

@@ -1,0 +1,48 @@
+---
+title: Support and go-live
+description: Sign in as a user, check readiness, and call the API.
+icon: life-buoy
+---
+
+`impersonate` and `deploy status` need a [linked](/projects#link) folder.
+
+## Sign in as a user
+
+```bash
+authdog impersonate --user-id … --reason "Ticket 1234" --json
+```
+
+This creates a grant for 30 minutes and gives you a sign-in URL. Change the time with `--duration-minutes`. With `--non-interactive`, `--reason` is required.
+
+<Warning>Anyone with the URL can sign in as that user. Do not share it.</Warning>
+
+End the grant early with its `grantId`:
+
+```bash
+authdog impersonate revoke --grant-id …
+```
+
+## Check before go-live
+
+```bash
+authdog deploy status --json
+```
+
+The answer says whether the security posture, vanity domains, redirect URIs, and webhooks of the environment could be read. Without `--json` you only see that the check ran.
+
+## Diagnose problems
+
+```bash
+authdog doctor
+```
+
+`doctor` checks the saved session and the connection to the API. Add `--mcp` or `--agent-sign-in` to check those too.
+
+## Call the API
+
+```bash
+authdog api GET /v1/userinfo
+authdog api POST /v1/tenants/{tenantId}/applications/{applicationId}/environments --data '{"name":"dev"}'
+```
+
+The path must start with `/v1`. `--data` is for `POST`, `PUT`, and `PATCH`. Secret fields in the answer appear as `***`.

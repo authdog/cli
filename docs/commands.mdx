@@ -1,0 +1,72 @@
+---
+title: Commands
+description: Every command, with a link to its guide.
+icon: terminal
+---
+
+`authdog --help` prints this list too.
+
+## Session
+
+| Command | What it does |
+| --- | --- |
+| `login` | Sign in with the browser |
+| `logout` | Delete the saved session |
+| `status` | Show whether a session is saved, without the network |
+| `whoami` | Show the signed-in user |
+
+`auth login`, `auth logout`, and `auth status` do the same.
+
+## Browse
+
+| Command | What it does |
+| --- | --- |
+| `authdog` or `tui` | Open the [terminal UI](/terminal-ui) |
+
+## Project
+
+| Command | What it does |
+| --- | --- |
+| `link` | [Link](/projects#link) this folder to an environment |
+| `unlink` | Remove the link |
+| `init` | [Set up the SDK](/projects#set-up-the-sdk) |
+| `config pull`, `config diff`, `config patch` | [Manage config](/projects#manage-config) as a file |
+
+## Webhooks
+
+| Command | What it does |
+| --- | --- |
+| `webhooks listen` | [Receive deliveries](/webhooks) on your computer |
+| `webhooks verify` | [Check a signature](/webhooks#check-a-signature) |
+
+## Agents
+
+| Command | What it does |
+| --- | --- |
+| `mcp install`, `mcp list`, `mcp uninstall` | [Connect AI clients](/agents) |
+| `agent onboard` | [Create an agent](/agents#create-an-agent) |
+| `agent doctor`, `agent rp-init`, `agent prove`, `agent wait` | [Agent Sign-In](/agents#agent-sign-in) |
+| `device authorize` | [Device flow](/agents#sign-in-without-a-browser) |
+
+## Operations
+
+| Command | What it does |
+| --- | --- |
+| `impersonate`, `impersonate revoke` | [Sign in as a user](/operations#sign-in-as-a-user) |
+| `deploy status` | [Check before go-live](/operations#check-before-go-live) |
+| `doctor` | [Diagnose problems](/operations#diagnose-problems) |
+| `api METHOD PATH` | [Call the API](/operations#call-the-api) |
+
+## Flags for every command
+
+| Flag | What it does |
+| --- | --- |
+| `--json`, `-o json` | Print JSON |
+| `--non-interactive` | Fail instead of asking |
+| `--yes` | Accept without asking |
+| `--api-origin <url>` | Use another API |
+| `--project-file <path>` | Use another link file; the default is `.authdog/project.json` |
+| `-h`, `--help` | Print help |
+| `-V`, `--version` | Print the version |
+
+The [specification](https://github.com/authdog/cli/blob/main/SPEC.md) has the API routes behind each command.

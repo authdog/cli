@@ -1,0 +1,64 @@
+---
+title: Agents and MCP
+description: Connect AI clients to Authdog, and sign agents in.
+icon: bot
+---
+
+## Add the MCP server
+
+```bash
+authdog mcp install --client cursor
+```
+
+| Command | What it does |
+| --- | --- |
+| `mcp install` | Adds Authdog to Cursor |
+| `mcp install --client <name>` | Adds it to `cursor`, `claude`, `vscode`, or `codex` |
+| `mcp install --all` | Adds it to every client you have |
+| `mcp list` | Shows the config file of each client |
+| `mcp uninstall` | Removes the Authdog entry; takes the same flags |
+
+Your other servers stay as they are. The CLI writes only the address, `https://api.authdog.com/mcp`, and the client asks you to sign in.
+
+## Let an agent use the CLI
+
+Agents can run every command. Tell them to add `--json --non-interactive`. See [Scripts and CI](/ci).
+
+## Create an agent
+
+In a linked folder:
+
+```bash
+authdog agent onboard --name "Billing agent" --scope mcp:invoke --tool checkout
+```
+
+This creates the agent, or reuses one with that name. `--scope` and `--tool` can be repeated. Other flags are `--description`, `--delegation`, `--identity-assertion`, and `--verify`.
+
+<Warning>The client secret is shown once. Save it when it appears.</Warning>
+
+## Agent Sign-In
+
+| Command | What it does |
+| --- | --- |
+| `agent doctor` | Checks the agent's key and the issuer |
+| `agent rp-init --name … --redirect-uri …` | Registers the app that agents sign in to |
+| `agent prove --accept-disclosure` | Signs the token from the waiting page and approves the sign-in |
+| `agent wait` | Waits until the sign-in is approved |
+
+`agent doctor` and `agent prove` need a key:
+
+| Variable | Flag of `prove` | Value |
+| --- | --- | --- |
+| `AUTHDOG_KEY` | `--key` | Path of the agent's private key (PEM, P-256) |
+| `AUTHDOG_KID` | `--kid` | Id of the key |
+| `AUTH_TOKEN` | `--auth-token` | Token from the waiting page |
+
+Pass `--accept-disclosure` only after the operator has read the disclosure on the waiting page.
+
+## Sign in without a browser
+
+```bash
+authdog device authorize --poll
+```
+
+This runs the OAuth device flow (RFC 8628) for an OIDC client. Set `CLIENT_ID` and `CLIENT_SECRET`. The issuer comes from the linked project, or from `--issuer`.
