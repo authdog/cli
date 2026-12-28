@@ -1,0 +1,48 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "name": "Authdog CLI",
+  "description": "Sign in, link a project, and work with Authdog from the terminal.",
+  "theme": "aspen",
+  "version": 2,
+  "colors": {
+    "primary": "#0657F1",
+    "light": "#6EA8FE"
+  },
+  "icons": { "library": "lucide" },
+  "logo": { "light": "/logo/light.svg", "dark": "/logo/dark.svg" },
+  "favicon": "/favicon.svg",
+  "seo": {
+    "metatags": { "canonical": "https://authdog.github.io/cli" }
+  },
+  "navbar": {
+    "links": [
+      { "label": "Console", "href": "https://console.authdog.com" },
+      { "type": "github", "href": "https://github.com/authdog/cli" }
+    ]
+  },
+  "footer": {
+    "socials": { "github": "https://github.com/authdog/cli" }
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Getting started",
+        "icon": "rocket",
+        "pages": ["index", "install", "quickstart", "terminal-ui"]
+      },
+      {
+        "group": "Guides",
+        "icon": "book-open",
+        "pages": ["projects", "webhooks", "agents", "operations", "ci"]
+      },
+      {
+        "group": "Reference",
+        "icon": "terminal",
+        "pages": ["commands", "configuration", "development"]
+      }
+    ]
+  },
+  "contextual": {
+    "options": ["copy", "view"]
+  }
+}

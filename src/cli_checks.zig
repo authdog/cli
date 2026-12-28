@@ -15,6 +15,7 @@ pub fn main(init: std.process.Init) !void {
 
     try checkHelp(allocator, io, exe);
     try checkNoArgs(allocator, io, exe);
+    try checkTuiNeedsTerminal(allocator, io, exe);
     try checkStatusAndLogout(allocator, io, init.environ_map, exe);
 }
 
@@ -36,6 +37,14 @@ fn checkNoArgs(allocator: std.mem.Allocator, io: std.Io, exe: []const u8) !void 
     defer result.deinit(allocator);
     try expectExit(result.term, 0);
     try expectContains(result.stdout, "Usage: authdog");
+}
+
+fn checkTuiNeedsTerminal(allocator: std.mem.Allocator, io: std.Io, exe: []const u8) !void {
+    const result = try run(allocator, io, null, exe, &.{ "tui", "--json" });
+    defer result.deinit(allocator);
+    try expectExit(result.term, 2);
+    try expectContains(result.stdout, "interactive terminal");
+    try expectContains(result.stdout, "schemaVersion");
 }
 
 fn checkStatusAndLogout(

@@ -1,0 +1,44 @@
+---
+title: Install
+description: Get the authdog binary on Linux, macOS, or Windows.
+icon: download
+---
+
+<CodeGroup>
+```bash Linux and macOS
+curl -fsSL https://cli.auth.dog/install | bash
+```
+```powershell Windows
+iwr -useb https://cli.auth.dog/install.ps1 | iex
+```
+</CodeGroup>
+
+The installer downloads the newest [release](https://github.com/authdog/cli/releases) for your system, pre-releases included. It asks before it installs.
+
+| System | Installed to |
+| --- | --- |
+| Linux and macOS | `$HOME/.local/bin` |
+| Windows | `%LOCALAPPDATA%\Programs\authdog` |
+
+That folder must be on your `PATH`. Check with:
+
+```bash
+authdog --version
+```
+
+## Options
+
+On Linux and macOS, set these before `bash`, not before `curl`:
+
+```bash
+curl -fsSL https://cli.auth.dog/install | AUTHDOG_CLI_YES=1 INSTALL_DIR=/usr/local/bin bash
+```
+
+| Variable | What it does |
+| --- | --- |
+| `AUTHDOG_CLI_VERSION` | Installs one release, such as `0.1.0-beta.1`, without a leading `v` |
+| `AUTHDOG_CLI_YES=1` | Skips the question |
+| `INSTALL_DIR` | Installs to another folder |
+| `AUTHDOG_CLI_USE_MUSL=1` | Uses the Linux musl build |
+
+To build it yourself, see [Development](/development).

@@ -11,6 +11,8 @@ pub fn build(b: *std.Build) void {
     options.addOption([]const u8, "build_label", "Oct-2026");
     _ = release.stable;
 
+    const zui = b.dependency("zui", .{ .target = target, .optimize = optimize }).module("zui");
+
     const exe = b.addExecutable(.{
         .name = "authdog",
         .version = std.SemanticVersion.parse(release.version) catch @panic("release.toml version is not semver"),
@@ -26,6 +28,8 @@ pub fn build(b: *std.Build) void {
     const snippets = snippetsModule(b);
     exe.root_module.addImport("callback_page", callback_page);
     exe.root_module.addImport("snippets", snippets);
+    exe.root_module.addImport("zui", zui);
+    exe.root_module.addAnonymousImport("logo.txt", .{ .root_source_file = b.path("assets/logo.txt") });
     b.installArtifact(exe);
 
     const run_cmd = b.addRunArtifact(exe);
@@ -42,6 +46,8 @@ pub fn build(b: *std.Build) void {
     unit_mod.addOptions("build_options", options);
     unit_mod.addImport("callback_page", callback_page);
     unit_mod.addImport("snippets", snippets);
+    unit_mod.addImport("zui", zui);
+    unit_mod.addAnonymousImport("logo.txt", .{ .root_source_file = b.path("assets/logo.txt") });
     const unit_tests = b.addTest(.{
         .root_module = unit_mod,
     });

@@ -1,0 +1,28 @@
+---
+title: Configuration
+description: Environment variables and files.
+icon: settings
+---
+
+## Environment variables
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `AUTHDOG_CONFIG_DIR` | See below | Folder of the saved session |
+| `AUTHDOG_API_ORIGIN` | `https://api.authdog.com` | Address of the API |
+| `AUTHDOG_IDENTITY_ORIGIN` | `https://identity.authdog.com` | Address of the sign-in service |
+| `AUTHDOG_CONSOLE_ENVIRONMENT_ID` | The Authdog console | Environment you sign in to |
+
+The installer has [its own variables](/install#options).
+
+## Files
+
+| File | What is in it |
+| --- | --- |
+| `credentials.json` | Your session and the selection of the terminal UI. Only you can read it. Do not share it |
+| `.authdog/project.json` | The environment this folder is linked to. No secrets |
+| `.authdog/config.json` | The environment's config, from `authdog config pull` |
+
+`authdog status` shows where `credentials.json` is. On Linux it is in `~/.config/authdog-cli`, or in `$XDG_CONFIG_HOME/authdog-cli`.
+
+A session belongs to the API that issued it. To use another API, sign in again.

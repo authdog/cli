@@ -1,0 +1,72 @@
+---
+title: Terminal UI
+description: Browse organizations, tenants, projects, and environments.
+icon: monitor
+---
+
+Run `authdog` on its own, or `authdog tui`, to browse Authdog from the terminal. It works like [k9s](https://k9scli.io). If you are not signed in yet, press `enter` to sign in with your browser.
+
+![Projects of the tenant Acme Production](/images/tui-projects.png)
+
+The header shows what is selected and which keys work. The line at the bottom shows where you are.
+
+## Move around
+
+`enter` selects a row and opens what it holds: organizations → tenants → projects → environments. `esc` goes back.
+
+| Key | Does |
+| --- | --- |
+| `↑` `↓` or `k` `j` | Move |
+| `g` / `G` | First / last row |
+| `enter` | Select the row and go deeper |
+| `esc` | Go back, or clear the filter |
+| `ctrl-r` | Refresh |
+| `?` | Help |
+| `ctrl-c` | Quit |
+
+## Select what to work with
+
+`u` selects a row and stays on the list. On an environment, `enter` does the same. `(*)` marks the current selection.
+
+![Production selected in the list of environments](/images/tui-environments.png)
+
+The selection is kept in `credentials.json`. It does not change the project linked to your repo; use [`authdog link`](/projects) for that.
+
+## Filter
+
+`/` narrows the list by name, id, or type. `enter` keeps the filter and `esc` clears it.
+
+![Projects filtered by "port"](/images/tui-filter.png)
+
+## See the details
+
+`d` describes a row and `y` shows it as JSON. Secret fields appear as `***`.
+
+![Details of an environment, with its client secret hidden](/images/tui-describe.png)
+
+## Jump with commands
+
+`:` opens the command line. `tab` completes the name, and `enter` runs the suggestion.
+
+![Typing :pro suggests :projects](/images/tui-command.png)
+
+| Command | Short names | Does |
+| --- | --- | --- |
+| `:organizations` | `orgs`, `org`, `o`, `browse` | List organizations |
+| `:tenants` | `tenant`, `t` | List tenants of the current organization |
+| `:tenants all` | | List all your tenants |
+| `:tenants <id>` | | Select a tenant and open its projects |
+| `:tenants clear` | | Clear the selected tenant |
+| `:projects` | `project`, `p` | List the current tenant's projects |
+| `:environments` | `envs`, `env`, `e` | List the current project's environments |
+| `:whoami` | `me` | Show who the API says you are |
+| `:status` | `session` | Show the saved session |
+| `:login` / `:logout` | | Sign in with the browser / delete the saved session |
+| `:help` | `h`, `?` | Show commands and keys |
+| `:quit` | `q`, `exit` | Leave |
+
+## In scripts
+
+The UI never opens in a pipe or with `--json` or `--non-interactive`. There, `authdog` prints help and `authdog tui` exits with code 2.
+
+<Note>The screenshots use made-up data from a local test server.</Note>

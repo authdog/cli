@@ -6,7 +6,10 @@ const builtin = @import("builtin");
 const std = @import("std");
 const session = @import("session.zig");
 
-pub const loopback_oauth_redirect_path = "/oauth/callback";
+/// Followed by a random part, new for each sign-in. Without it, any web page
+/// that finds the port could hand the CLI a grant for someone else's account.
+pub const loopback_oauth_redirect_path = "/oauth/callback/";
+const Nonce = [32]u8;
 pub const default_identity_origin = "https://identity.authdog.com";
 pub const default_console_environment_id = "ed89ef1e-2e76-4674-8272-5634064ae293";
 
@@ -51,11 +54,13 @@ pub fn signinUrl(
     cfg: AuthConfig,
     session_id: []const u8,
     loopback_port: u16,
+    nonce: *const Nonce,
 ) ![]u8 {
     var redirect_buf: [80]u8 = undefined;
-    const redirect = std.fmt.bufPrint(&redirect_buf, "http://127.0.0.1:{d}{s}", .{
+    const redirect = std.fmt.bufPrint(&redirect_buf, "http://127.0.0.1:{d}{s}{s}", .{
         loopback_port,
         loopback_oauth_redirect_path,
+        nonce,
     }) catch unreachable;
 
     var encoded_redirect: [240]u8 = undefined;
@@ -135,7 +140,10 @@ pub fn runBrowserLogin(
     const port = listener.socket.address.getPort();
     var session_id_buf: [36]u8 = undefined;
     const session_id = try randomUuidV4(io, &session_id_buf);
-    const signin = try signinUrl(allocator, cfg, &session_id, port);
+    var random: [16]u8 = undefined;
+    try io.randomSecure(&random);
+    const nonce: Nonce = std.fmt.bytesToHex(random, .lower);
+    const signin = try signinUrl(allocator, cfg, &session_id, port, &nonce);
 
     try eprint(io, allocator, "Redirecting to your browser for authentication…", .{});
     openBrowser(io, signin) catch |err| {
@@ -144,7 +152,7 @@ pub fn runBrowserLogin(
     };
 
     const browser_deadline = std.Io.Clock.Timestamp.fromNow(io, duration(browser_wait_ns));
-    const grant = acceptGrant(io, &listener, browser_deadline, &close_listener) catch |err| switch (err) {
+    const grant = acceptGrant(io, &listener, &nonce, browser_deadline, &close_listener) catch |err| switch (err) {
         error.TimedOut => {
             try eprint(io, allocator, "timed out waiting for browser redirect to http://127.0.0.1 (check VPN / firewall / proxy)", .{});
             return error.Reported;
@@ -163,17 +171,18 @@ pub fn runBrowserLogin(
 fn acceptGrant(
     io: std.Io,
     listener: *std.Io.net.Server,
+    nonce: *const Nonce,
     deadline: std.Io.Clock.Timestamp,
     close_listener: *bool,
 ) ![64]u8 {
-    if (builtin.os.tag == .windows) return acceptGrantWindows(io, listener, deadline, close_listener);
-    return acceptGrantPosix(io, listener, deadline);
+    if (builtin.os.tag == .windows) return acceptGrantWindows(io, listener, nonce, deadline, close_listener);
+    return acceptGrantPosix(io, listener, nonce, deadline);
 }
 
-fn acceptGrantPosix(io: std.Io, listener: *std.Io.net.Server, deadline: std.Io.Clock.Timestamp) ![64]u8 {
+fn acceptGrantPosix(io: std.Io, listener: *std.Io.net.Server, nonce: *const Nonce, deadline: std.Io.Clock.Timestamp) ![64]u8 {
     while (std.Io.Clock.Timestamp.now(io, deadline.clock).compare(.lt, deadline)) {
         if (!try waitReadable(listener.socket.handle, 1000)) continue;
-        if (try takeGrant(io, listener)) |grant| return grant;
+        if (try takeGrant(io, listener, nonce)) |grant| return grant;
     }
     return error.TimedOut;
 }
@@ -184,6 +193,7 @@ fn acceptGrantPosix(io: std.Io, listener: *std.Io.net.Server, deadline: std.Io.C
 fn acceptGrantWindows(
     io: std.Io,
     listener: *std.Io.net.Server,
+    nonce: *const Nonce,
     deadline: std.Io.Clock.Timestamp,
     close_listener: *bool,
 ) ![64]u8 {
@@ -217,7 +227,7 @@ fn acceptGrantWindows(
     }
 
     while (std.Io.Clock.Timestamp.now(io, deadline.clock).compare(.lt, deadline)) {
-        const grant = takeGrant(io, listener) catch |err| {
+        const grant = takeGrant(io, listener, nonce) catch |err| {
             if (!std.Io.Clock.Timestamp.now(io, deadline.clock).compare(.lt, deadline)) return error.TimedOut;
             return err;
         };
@@ -226,7 +236,7 @@ fn acceptGrantWindows(
     return error.TimedOut;
 }
 
-fn takeGrant(io: std.Io, listener: *std.Io.net.Server) !?[64]u8 {
+fn takeGrant(io: std.Io, listener: *std.Io.net.Server, nonce: *const Nonce) !?[64]u8 {
     const stream = listener.accept(io) catch |err| switch (err) {
         error.WouldBlock, error.ConnectionAborted => return null,
         else => return err,
@@ -234,7 +244,7 @@ fn takeGrant(io: std.Io, listener: *std.Io.net.Server) !?[64]u8 {
     defer stream.close(io);
 
     var grant: [64]u8 = undefined;
-    const got = readGrant(io, stream, &grant) catch |err| {
+    const got = readGrant(io, stream, nonce, &grant) catch |err| {
         stream.shutdown(io, .both) catch {};
         return err;
     };
@@ -263,7 +273,7 @@ fn windowsSleep(milliseconds: u32) void {
     kernel32.Sleep(milliseconds);
 }
 
-fn readGrant(io: std.Io, stream: std.Io.net.Stream, grant_out: *[64]u8) !bool {
+fn readGrant(io: std.Io, stream: std.Io.net.Stream, nonce: *const Nonce, grant_out: *[64]u8) !bool {
     if (!try waitReadable(stream.socket.handle, 8000)) return error.ReadTimeout;
 
     var read_buf: [8192]u8 = undefined;
@@ -292,13 +302,13 @@ fn readGrant(io: std.Io, stream: std.Io.net.Stream, grant_out: *[64]u8) !bool {
         return false;
     }
 
-    if (parseGrant(uri)) |grant| {
+    if (parseGrant(uri, nonce)) |grant| {
         @memcpy(grant_out, grant);
         try respond(io, stream, "200 OK", "text/html; charset=utf-8", callback_success_html, true);
         return true;
     }
 
-    try respond(io, stream, "404 Not Found", "text/plain; charset=utf-8", "expected /oauth/callback?grant=", false);
+    try respond(io, stream, "404 Not Found", "text/plain; charset=utf-8", "not found", false);
     return false;
 }
 
@@ -438,11 +448,13 @@ fn stripCarriageReturn(value: []const u8) []const u8 {
     return value;
 }
 
-fn parseGrant(uri: []const u8) ?[]const u8 {
+fn parseGrant(uri: []const u8, nonce: *const Nonce) ?[]const u8 {
     if (uri.len == 0 or uri[0] != '/') return null;
     const query_at = std.mem.indexOfScalar(u8, uri, '?') orelse return null;
     const path = uri[0..query_at];
-    if (!std.mem.eql(u8, path, loopback_oauth_redirect_path)) return null;
+    const prefix = loopback_oauth_redirect_path;
+    if (path.len != prefix.len + nonce.len or !std.mem.startsWith(u8, path, prefix)) return null;
+    if (!std.crypto.timing_safe.eql(Nonce, path[prefix.len..][0..nonce.len].*, nonce.*)) return null;
 
     var pairs = std.mem.splitScalar(u8, uri[query_at + 1 ..], '&');
     while (pairs.next()) |pair| {
@@ -481,10 +493,14 @@ pub fn percentEncode(input: []const u8, out: []u8) usize {
 
 test "parses grant query from redirect target" {
     const hex = "00000000000000000000000000000001" ++ "00000000000000000000000000000000";
-    const uri = "/oauth/callback?grant=" ++ hex;
-    try std.testing.expectEqualStrings(hex, parseGrant(uri).?);
-    try std.testing.expect(parseGrant("/nope") == null);
-    try std.testing.expect(parseGrant("/oauth/callback?grant=nothex") == null);
+    const nonce: Nonce = @splat('a');
+    const path = loopback_oauth_redirect_path ++ nonce;
+    try std.testing.expectEqualStrings(hex, parseGrant(path ++ "?grant=" ++ hex, &nonce).?);
+    try std.testing.expect(parseGrant("/nope", &nonce) == null);
+    try std.testing.expect(parseGrant(path ++ "?grant=nothex", &nonce) == null);
+    // Only this sign-in's address counts.
+    try std.testing.expect(parseGrant("/oauth/callback?grant=" ++ hex, &nonce) == null);
+    try std.testing.expect(parseGrant(loopback_oauth_redirect_path ++ "b" ** 32 ++ "?grant=" ++ hex, &nonce) == null);
 }
 
 test "cli urls strip trailing slash on origin" {
@@ -494,14 +510,14 @@ test "cli urls strip trailing slash on origin" {
         .environment_id = "env-id",
     };
     const sid = "00000000-0000-4000-b000-000000000042";
-    const signin = try signinUrl(allocator, cfg, sid, 42424);
+    const signin = try signinUrl(allocator, cfg, sid, 42424, &@splat('a'));
     defer allocator.free(signin);
     try std.testing.expect(std.mem.startsWith(u8, signin, "https://identity.authdog.com/signin/env-id?"));
     try std.testing.expect(std.mem.indexOf(u8, signin, "cli_sess=" ++ sid) != null);
     try std.testing.expect(std.mem.indexOf(
         u8,
         signin,
-        "cli_redirect=http%3A%2F%2F127.0.0.1%3A42424%2Foauth%2Fcallback",
+        "cli_redirect=http%3A%2F%2F127.0.0.1%3A42424%2Foauth%2Fcallback%2F" ++ "a" ** 32,
     ) != null);
 
     const poll = try pollUrl(allocator, cfg, sid);

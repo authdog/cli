@@ -1,0 +1,59 @@
+---
+title: Projects
+description: Link a repository to an environment, set up the SDK, and manage its config.
+icon: folder
+---
+
+One folder is linked to one environment. The link is saved in `.authdog/project.json`. It holds ids and addresses, no secrets, so you can commit it.
+
+## Link
+
+```bash
+authdog link --tenant-id … --application-id … --environment-id …
+```
+
+If you leave out a flag, the CLI uses the only one there is. When there are several, it stops and asks for the flag. The [terminal UI](/terminal-ui) shows the ids; the application id is the project's id.
+
+`authdog unlink` removes the link and keeps you signed in.
+
+## Set up the SDK
+
+```bash
+authdog init
+```
+
+`init` links the folder if needed, then:
+
+1. detects the framework from `package.json` or `pyproject.toml`
+2. adds the missing variables to `.env.local`, and leaves existing ones alone
+3. adds a starter file for Next.js and Express, unless the file exists
+4. installs the SDK with your package manager
+
+| Framework | Package | Starter file |
+| --- | --- | --- |
+| `nextjs` | `@authdog/nextjs` | `app/authdog-provider.tsx` |
+| `express` | `@authdog/express` | `authdog.express.ts` |
+| `react` | `@authdog/react` | |
+| `javascript` | `@authdog/javascript` | |
+| `fastapi` | `authdog` | |
+
+| Flag | What it does |
+| --- | --- |
+| `--dry-run` | Shows the plan with `--json`. It only writes the link, if there is none yet |
+| `--framework` | Skips detection |
+| `--pm` | `npm`, `pnpm`, `yarn`, `bun`, `pip`, or `uv` |
+| `--env-file` | Writes the variables to another file |
+| `--skip-install` | Does not install the SDK |
+
+## Manage config
+
+```bash
+authdog config pull
+authdog config diff --json
+authdog config patch --dry-run --json
+authdog config patch
+```
+
+`pull` saves the environment's session settings, redirect URIs, webhooks, and OIDC clients to `.authdog/config.json`. `diff` compares that file with the live environment.
+
+`patch` applies your changes to **session settings and redirect URIs** only. It refuses a file that contains secrets or changes OIDC clients, and it does not apply webhook changes.

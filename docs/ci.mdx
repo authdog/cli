@@ -1,0 +1,39 @@
+---
+title: Scripts and CI
+description: JSON output, exit codes, and separate sessions.
+icon: workflow
+---
+
+```bash
+authdog whoami --json --non-interactive
+```
+
+| Flag | What it does |
+| --- | --- |
+| `--json` or `-o json` | Prints JSON |
+| `--non-interactive` | Fails instead of asking |
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | It worked |
+| `1` | Something unexpected failed, such as the connection |
+| `2` | Wrong usage, something is missing (a session, a linked project, or a flag), or the API answered with an error |
+| `3` | The session expired. Run `authdog login` again |
+| `4` | `authdog api` only: the API answered with an error |
+
+<Note>
+  Some commands report a result and still exit with 0: `config diff`, `webhooks verify`, and `deploy status`. Read their JSON.
+</Note>
+
+## Use a separate session
+
+`AUTHDOG_CONFIG_DIR` keeps the session in another folder, for CI or a second account:
+
+```bash
+AUTHDOG_CONFIG_DIR=~/.authdog-staging authdog login
+AUTHDOG_CONFIG_DIR=~/.authdog-staging authdog whoami
+```
+
+Signing in needs a browser. Sessions expire and are not renewed, so a job that runs for a long time needs a new sign-in.

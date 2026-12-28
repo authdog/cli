@@ -109,7 +109,8 @@ pub fn run(
     if (!ok) return error.ApiFailed;
 }
 
-fn redactValue(value: *std.json.Value) void {
+/// Replaces secret fields with `***`, in place.
+pub fn redactValue(value: *std.json.Value) void {
     switch (value.*) {
         .object => |*map| {
             var it = map.iterator();
