@@ -53,6 +53,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          # moon compares pull requests with main, which a shallow checkout lacks.
+          fetch-depth: 0
 
       - uses: mlugg/setup-zig@v2
         with:
